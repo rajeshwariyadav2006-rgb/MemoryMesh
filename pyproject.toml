@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "memorymesh"
+version = "1.0.0"
+description = "MemoryMesh: Conflict-Aware Long-Term AI Memory Intelligence Platform"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "streamlit>=1.39.0",
+    "pydantic>=2.9.0",
+    "networkx>=3.3",
+    "sentence-transformers>=3.0.0",
+    "faiss-cpu>=1.8.0",
+    "scikit-learn>=1.5.0",
+    "numpy>=1.26.0",
+    "pandas>=2.2.0",
+    "requests>=2.32.0",
+    "python-dotenv>=1.0.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[project.scripts]
+memorymesh-demo = "memorymesh.demo:main"
+memorymesh-eval = "memorymesh.evaluation:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"
