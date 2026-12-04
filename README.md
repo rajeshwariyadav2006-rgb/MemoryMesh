@@ -1,122 +1,296 @@
-﻿# MemoryMesh: Conflict-Aware Long-Term AI Memory
+# MemoryMesh: Conflict-Aware Long-Term AI Memory
 
-**MemoryMesh** is an intelligent, conflict-aware, bitemporal AI memory platform designed to move beyond naive `Store â†’ Retrieve â†’ Generate` pipelines. It evaluates incoming information against existing knowledge using hybrid reasoning (LLM-assisted + deterministic rules + semantic embeddings), preserving historical truth, isolating contexts, detecting genuine contradictions, tracking full source provenance, and surfacing downstream dependency impacts.
+**MemoryMesh** is an intelligent, conflict-aware, bitemporal AI memory platform designed to move beyond naive `Store → Retrieve → Generate` pipelines.
+
+It evaluates incoming information against existing knowledge using hybrid reasoning (LLM-assisted extraction, deterministic rules, and semantic embeddings). It preserves historical truth, isolates contexts, detects genuine contradictions, tracks source provenance, and identifies downstream dependency impacts.
+
+## Live Demo
+
+**Try MemoryMesh here:** [MemoryMesh – Live Application](https://memorymesh-ai.streamlit.app/)
+
+Explore conflict-aware long-term AI memory, including memory updates, context-aware coexistence, contradiction detection, semantic search, temporal history, and provenance tracking.
 
 ---
 
 ## Key Capabilities
 
-1. **Core Memory Decision Engine (7 Decisions)**
-   - `ADD`: Store genuinely new information.
-   - `UPDATE`: Supersede an outdated active fact while preserving its full historical record.
-   - `COEXIST`: Retain claims valid in disjoint or specialized contexts (e.g., `production` vs `testing`) or earlier out-of-order historical windows.
-   - `DUPLICATE`: Detect exact and semantic duplicates and corroborate existing memories when reported by independent sources.
-   - `CONFLICT`: Detect incompatible, temporally overlapping claims in the same context and queue them for resolution.
-   - `REJECT`: Reject invalid inputs, impossible temporal intervals, or unverified low-reliability rumors contradicting verified facts.
-   - `NEEDS_REVIEW`: Flag ambiguous, hedged, or low-confidence claims for human verification.
+### 1. Core Memory Decision Engine (7 Decisions)
 
-2. **Bitemporal Reasoning System**
-   - Tracks **Valid Time** (`valid_from`, `valid_to`) separately from **Transaction Time** (`recorded_at`, `superseded_at`, `superseded_by`).
-   - Never invents `valid_from` or `valid_to` dates that were not provided.
-   - Supports current-state, historical (`previously`), and point-in-time (`as_of`) queries.
+- `ADD`: Stores genuinely new information.
+- `UPDATE`: Supersedes an outdated active fact while preserving its historical record.
+- `COEXIST`: Retains claims valid in different contexts or historical periods.
+- `DUPLICATE`: Detects exact and semantic duplicates and supports corroboration from independent sources.
+- `CONFLICT`: Detects incompatible, temporally overlapping claims in the same context and queues them for resolution.
+- `REJECT`: Rejects invalid inputs, impossible temporal intervals, or unreliable claims that contradict verified facts.
+- `NEEDS_REVIEW`: Flags ambiguous, hedged, or low-confidence claims for human verification.
 
-3. **Context-Aware Contradiction Engine**
-   - Distinguishes genuine contradictions from context-scoped differences across `environment`, `project`, `location`, `department`, `application`, `user`, `organization`, and `time_period`.
+### 2. Bitemporal Reasoning System
 
-4. **Provenance & Confidence Tracker**
-   - Retains original statement, source type, source ID, source timestamp, recorded timestamp, extraction confidence, source reliability, verification status, explicit vs. inferred origin, and supporting/challenging evidence.
+Tracks two separate dimensions of time:
 
-5. **Memory Knowledge Graph (NetworkX)**
-   - Nodes: `Entity`, `Memory`, `Source`, `Event`, `Project`, `Context`.
-   - Edges: `HAS_ATTRIBUTE`, `SUPERSEDED_BY`, `CONTRADICTS`, `SUPPORTED_BY`, `DERIVED_FROM`, `DEPENDS_ON`, `COEXISTS_WITH`, `BELONGS_TO`.
-   - Interactive offline HTML5/Canvas graph explorer built directly from SQLite + NetworkX state.
+- **Valid Time:** `valid_from`, `valid_to`
+- **Transaction Time:** `recorded_at`, `superseded_at`, `superseded_by`
 
-6. **Dependency Intelligence**
-   - Detects downstream dependent memories when foundational technologies or attributes change (e.g., `Project Alpha` migrating `PostgreSQL â†’ MongoDB` flags `Reporting Service depends on PostgreSQL`) without silently altering dependent records.
+The system supports current-state, historical (`previously`), and point-in-time (`as_of`) queries without inventing dates that were not provided.
 
-7. **Context-Aware Hybrid Retrieval**
-   - Combines SentenceTransformers (`all-MiniLM-L6-v2`) + FAISS cosine search with entity matching, attribute matching, temporal filtering, context scoping, provenance weighting, and uncertainty reporting.
+### 3. Context-Aware Contradiction Engine
+
+Distinguishes genuine contradictions from context-specific differences across:
+
+- Environment
+- Project
+- Location
+- Department
+- Application
+- User
+- Organization
+- Time period
+
+### 4. Provenance and Confidence Tracker
+
+Maintains information about:
+
+- Original statement
+- Source type and source ID
+- Source timestamp and recorded timestamp
+- Extraction confidence
+- Source reliability
+- Verification status
+- Explicit versus inferred origin
+- Supporting and challenging evidence
+
+### 5. Memory Knowledge Graph (NetworkX)
+
+Represents memory relationships through graph nodes and edges.
+
+**Nodes:** Entity, Memory, Source, Event, Project, Context.
+
+**Edges:** `HAS_ATTRIBUTE`, `SUPERSEDED_BY`, `CONTRADICTS`, `SUPPORTED_BY`, `DERIVED_FROM`, `DEPENDS_ON`, `COEXISTS_WITH`, `BELONGS_TO`.
+
+Includes an interactive offline HTML5/Canvas graph explorer built from SQLite and NetworkX state.
+
+### 6. Dependency Intelligence
+
+Identifies downstream dependencies when foundational technologies or attributes change.
+
+For example, when Project Alpha migrates from PostgreSQL to MongoDB, the system flags that a Reporting Service depends on PostgreSQL without silently modifying the dependent record.
+
+### 7. Context-Aware Hybrid Retrieval
+
+Combines:
+
+- Sentence Transformers (`all-MiniLM-L6-v2`)
+- FAISS cosine similarity search
+- Entity matching
+- Attribute matching
+- Temporal filtering
+- Context scoping
+- Provenance weighting
+- Uncertainty reporting
 
 ---
 
 ## Architecture
 
-```
+```text
 memorymesh/
-â”œâ”€â”€ app.py                              # Streamlit dashboard entrypoint
-â”œâ”€â”€ requirements.txt
-â”œâ”€â”€ pyproject.toml
-â”œâ”€â”€ .env.example
-â”œâ”€â”€ src/memorymesh/
-â”‚   â”œâ”€â”€ config.py                       # Environment & threshold configuration
-â”‚   â”œâ”€â”€ models.py                       # Pydantic v2 domain models
-â”‚   â”œâ”€â”€ database.py                     # Transactional SQLite persistence
-â”‚   â”œâ”€â”€ embeddings.py                   # SentenceTransformers + FAISS IndexFlatIP
-â”‚   â”œâ”€â”€ extractor.py                    # Hybrid Ollama (Qwen 2.5 1.5B) + deterministic NLP extractor
-â”‚   â”œâ”€â”€ temporal.py                     # Bitemporal status & chronology engine
-â”‚   â”œâ”€â”€ provenance.py                   # Source trust, corroboration & confidence breakdown
-â”‚   â”œâ”€â”€ contradiction.py                # Context-aware pairwise claim comparison
-â”‚   â”œâ”€â”€ decision_engine.py              # 7-way Core Memory Decision Engine
-â”‚   â”œâ”€â”€ graph_engine.py                 # NetworkX Knowledge Graph builder
-â”‚   â”œâ”€â”€ dependency.py                   # Downstream dependency cascade analyzer
-â”‚   â”œâ”€â”€ retrieval.py                    # Context- & time-aware hybrid QA retriever
-â”‚   â”œâ”€â”€ engine.py                       # MemoryMesh orchestrator facade
-â”‚   â”œâ”€â”€ demo.py                         # 10-step live hackathon demonstration
-â”‚   â”œâ”€â”€ evaluation.py                   # 57-scenario benchmark + AppendOnlyBaseline comparison
-â”‚   â””â”€â”€ ui/
-â”‚       â”œâ”€â”€ components.py               # Badges & interactive offline NetworkX graph canvas
-â”‚       â””â”€â”€ views.py                    # Dashboard pages + Hackathon Demo view
-â””â”€â”€ tests/                              # Automated Pytest unit, integration & benchmark tests
+├── app.py
+├── README.md
+├── requirements.txt
+├── pyproject.toml
+├── .env.example
+├── .gitignore
+├── src/
+│   └── memorymesh/
+│       ├── __init__.py
+│       ├── config.py
+│       ├── logging_utils.py
+│       ├── models.py
+│       ├── database.py
+│       ├── embeddings.py
+│       ├── extractor.py
+│       ├── temporal.py
+│       ├── provenance.py
+│       ├── contradiction.py
+│       ├── decision_engine.py
+│       ├── graph_engine.py
+│       ├── dependency.py
+│       ├── retrieval.py
+│       ├── engine.py
+│       ├── demo.py
+│       ├── evaluation.py
+│       └── ui/
+│           ├── __init__.py
+│           ├── components.py
+│           └── views.py
+└── tests/
+    ├── conftest.py
+    ├── test_ui_smoke.py
+    ├── test_database_and_demo.py
+    ├── test_temporal.py
+    ├── test_delete_memory.py
+    ├── test_provenance.py
+    ├── test_graph_and_dependencies.py
+    ├── test_extractor.py
+    ├── test_retrieval.py
+    ├── test_decision_engine.py
+    └── test_benchmark_50_scenarios.py
 ```
 
 ---
 
 ## Technology Stack
 
-- **Language:** Python 3.10+
-- **Dashboard:** Streamlit
-- **Persistence:** SQLite (transactional)
-- **Validation:** Pydantic v2
-- **Embeddings & Vector Search:** Sentence Transformers (`all-MiniLM-L6-v2`) + FAISS (`IndexFlatIP`)
-- **Local LLM (Optional Hybrid Extraction):** Ollama (`qwen2.5:1.5b`) with automatic deterministic NLP fallback
-- **Knowledge Graph:** NetworkX
-- **Testing:** Pytest
+| Component | Technology |
+|---|---|
+| Programming Language | Python 3.10+ |
+| Dashboard | Streamlit |
+| Database | SQLite |
+| Data Validation | Pydantic v2 |
+| Embeddings | Sentence Transformers |
+| Vector Search | FAISS (`IndexFlatIP`) |
+| Optional Local LLM | Ollama (`qwen2.5:1.5b`) |
+| Knowledge Graph | NetworkX |
+| Testing | Pytest |
+
+**Extraction fallback:** If Ollama is unavailable, MemoryMesh automatically uses its deterministic NLP extraction fallback.
 
 ---
 
-## Windows PowerShell Setup & Verification
+## Installation and Setup (Windows)
 
-### 1. Install Dependencies
+### 1. Download the Project
+
+ download the project ZIP, then open PowerShell in the project directory containing `app.py`:
+
 ```powershell
 cd "C:\path\to\MemoryMesh_final\memorymesh"
-Copy-Item .env.example .env
-pip install -r requirements.txt
 ```
 
-### 2. Optional: Enable Local Ollama (Qwen 2.5 1.5B)
-If Ollama is installed locally:
+### 2. Create a Virtual Environment
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+If PowerShell blocks activation:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+### 3. Install Dependencies
+
+```powershell
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+### 4. Configure Environment Variables
+
+```powershell
+Copy-Item .env.example .env
+```
+
+
+
+### 5. Run Automated Tests
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+python -m pytest -v
+```
+
+### 6. Launch the Streamlit Dashboard
+
+```powershell
+python -m streamlit run app.py --server.port 8503
+```
+
+Open the local URL displayed in the terminal (typically `http://localhost:8503`).
+
+---
+
+## Optional: Enable Local Ollama
+
+MemoryMesh can optionally use a local Ollama model for hybrid extraction:
+
 ```powershell
 ollama pull qwen2.5:1.5b
 ollama serve
 ```
-*(MemoryMesh automatically falls back to its deterministic NLP extractor if Ollama is offline.)*
 
-### 3. Run Automated Tests (Pytest)
-```powershell
-$env:PYTHONPATH = "$PWD\src"
-pytest -v
-```
+The application falls back to deterministic NLP extraction when Ollama is unavailable.
 
-### 4. Run CLI 10-Step Hackathon Demo & 57-Scenario Benchmark
+---
+
+## Hackathon Demo and Evaluation
+
+MemoryMesh includes a 10-step live demonstration, **Quick-Fill Demo Presets** on the `Add Memory` page (*Migration Update*, *Testing Coexist*, *Conflicting Claim*), and a 57-scenario automated benchmark comparing MemoryMesh against an Append-Only memory baseline.
+
+Run via CLI:
+
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
 python -m memorymesh.demo
 python -m memorymesh.evaluation
 ```
 
-### 5. Launch the Streamlit Dashboard
-```powershell
-streamlit run app.py
-```
-Then open **Hackathon Demo** in the sidebar and click **Run Complete 10-Step Live Demo** to populate and inspect all dashboard sections live.
+Or run directly in the Streamlit dashboard:
 
+1. Open the **Hackathon Demo** page and click **Run Complete 10-Step Live Demo**.
+2. Open **Add Memory** and try the **Quick-Fill Demo Presets** to preview decisions before committing.
+3. Explore **Conflict Center**, **Memory Graph**, **Timeline Explorer**, and **Semantic Search**.
+4. Open **Evaluation Dashboard** and click **Run Full 57-Scenario Benchmark Suite** to view live accuracy, F1, latency, and baseline comparison metrics.
+
+---
+
+## Dashboard Features
+
+1. Overview Dashboard
+2. Hackathon Demo
+3. Add Memory *(with Quick-Fill Demo Presets & Preview-Before-Commit)*
+4. Delete Memory *(Memory Management with soft-delete & audit trail)*
+5. Decision Intelligence
+6. Conflict Center
+7. Memory Graph
+8. Timeline Explorer
+9. Semantic Search
+10. Provenance Explorer
+11. Evaluation Dashboard
+
+---
+
+## Testing
+
+The automated Pytest suite covers:
+
+- UI smoke tests
+- Database and demo functionality
+- Temporal reasoning
+- Memory deletion
+- Provenance tracking
+- Graph and dependency intelligence
+- Information extraction
+- Semantic retrieval
+- Decision engine behavior
+- 57-scenario benchmark validation
+
+Run the complete test suite:
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+python -m pytest -v
+```
+
+---
+
+## Project Objective
+
+The goal of MemoryMesh is to build a more reliable long-term memory layer for AI applications. Instead of simply storing and retrieving information, MemoryMesh evaluates whether new information is genuinely new, an update, a duplicate, a contradiction, or something requiring human review—preserving historical knowledge, improving context-aware retrieval, maintaining source accountability, and making memory decisions transparent.
+
+---
+
+**MemoryMesh — Building reliable, context-aware, conflict-resilient memory for AI systems.**
