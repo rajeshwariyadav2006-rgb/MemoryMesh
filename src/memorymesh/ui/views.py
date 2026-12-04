@@ -84,21 +84,58 @@ def render_add_memory(mesh: MemoryMesh) -> None:
     st.header("Add Memory (Preview Before Commit)")
     st.caption("Natural-language ingestion with AI fact extraction, decision preview, and dependency impact checks.")
 
+    # Initialize form state defaults
+    st.session_state.setdefault("add_mem_content", "")
+    st.session_state.setdefault("add_mem_source_id", "user:architect")
+    st.session_state.setdefault("add_mem_source_type", SourceType.USER_EXPLICIT.value)
+    st.session_state.setdefault("add_mem_env", "")
+
+    # Quick-Fill Preset Buttons for Evaluators / Judges
+    st.markdown("**Quick-Fill Demo Presets:**")
+    p1, p2, p3 = st.columns(3)
+    if p1.button("Migration Update", use_container_width=True):
+        st.session_state["add_mem_content"] = (
+            "Server A migrated to Python 3.13 in production because Python 3.12 reached end-of-life."
+        )
+        st.session_state["add_mem_source_id"] = "ops:release_notes_v5"
+        st.session_state["add_mem_source_type"] = SourceType.AUTHORITATIVE_DOC.value
+        st.session_state["add_mem_env"] = "production"
+        st.rerun()
+
+    if p2.button("Testing Coexist", use_container_width=True):
+        st.session_state["add_mem_content"] = "Server A uses Python 3.11 in staging."
+        st.session_state["add_mem_source_id"] = "qa:lead"
+        st.session_state["add_mem_source_type"] = SourceType.USER_EXPLICIT.value
+        st.session_state["add_mem_env"] = "staging"
+        st.rerun()
+
+    if p3.button("Conflicting Claim", use_container_width=True):
+        st.session_state["add_mem_content"] = "Server A currently uses Python 3.8 in production."
+        st.session_state["add_mem_source_id"] = "ops:manual_note"
+        st.session_state["add_mem_source_type"] = SourceType.USER_EXPLICIT.value
+        st.session_state["add_mem_env"] = "production"
+        st.rerun()
+
     with st.form("add_memory_form"):
         content = st.text_area(
             "Memory Statement",
+            key="add_mem_content",
             placeholder="e.g., Server A migrated to Python 3.12 in production because Python 3.10 reached end-of-life.",
             height=90,
         )
         col1, col2 = st.columns(2)
         with col1:
-            source_id = st.text_input("Source Identifier", value="user:architect")
+            source_id = st.text_input("Source Identifier", key="add_mem_source_id")
             source_type = st.selectbox(
                 "Source Type",
                 options=[s.value for s in SourceType],
-                index=2,
+                key="add_mem_source_type",
             )
-            env_ctx = st.text_input("Context: Environment (optional)", placeholder="production / testing / staging")
+            env_ctx = st.text_input(
+                "Context: Environment (optional)",
+                key="add_mem_env",
+                placeholder="production / testing / staging",
+            )
         with col2:
             proj_ctx = st.text_input("Context: Project (optional)", placeholder="project alpha")
             loc_ctx = st.text_input("Context: Location / Region (optional)", placeholder="us-east-1")
