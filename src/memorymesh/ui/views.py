@@ -39,7 +39,7 @@ def render_overview(mesh: MemoryMesh) -> None:
     c7.metric("Rejected Claims", stats["rejected_count"])
     c8.metric(
         "Inference & Vector Stack",
-        f"{stats['embedding_backend']} | Ollama: {'ON' if stats['ollama_connected'] else 'Fallback Rules'}",
+        f"{stats['embedding_backend'].replace(' (lazy)', '')} | Ollama: {'ON' if stats['ollama_connected'] else 'Fallback Rules'}",
     )
 
     st.divider()
